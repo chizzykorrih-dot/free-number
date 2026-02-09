@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>OTP & Virtual Number Service</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* 🌈 Animated Gradient Background */
+body {
+  margin: 0;
+  height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(-45deg,#ff0080,#7928ca,#2afadf,#00c6ff);
+  background-size: 400% 400%;
+  animation: bg 12s ease infinite;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #fff;
+}
+@keyframes bg {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ✨ Particles */
+canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+/* 🫧 Floating Card */
+.container {
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(14px);
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+  animation: float 6s ease-in-out infinite;
+}
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+  100% { transform: translateY(0); }
+}
+
+h2,h3 { text-align: center; }
+
+input,select,button {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: none;
+  font-size: 15px;
+}
+
+button {
+  background: linear-gradient(45deg,#00c6ff,#0072ff);
+  color: #fff;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+button:hover {
+  transform: scale(1.03);
+  box-shadow: 0 0 18px rgba(0,198,255,.9);
+}
+
+.whatsapp {
+  background: linear-gradient(45deg,#25D366,#128C7E);
+}
+.locked {
+  background: gray;
+  cursor: not-allowed;
+}
+
+hr {
+  border: none;
+  height: 1px;
+  background: rgba(255,255,255,0.25);
+  margin: 18px 0;
+}
+
+/* ✍️ Signature */
+.signature {
+  position: fixed;
+  bottom: 14px;
+  font-size: 13px;
+  opacity: .85;
+  animation: sigFloat 4s ease-in-out infinite;
+}
+@keyframes sigFloat {
+  0% { transform: translateY(0); opacity: .6; }
+  50% { transform: translateY(-6px); opacity: 1; }
+  100% { transform: translateY(0); opacity: .6; }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- 🎵 Background Music -->
+<audio id="bgm" loop>
+  <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_6e8d5d2b0e.mp3" type="audio/mpeg">
+</audio>
+
+<div class="container">
+
+<h2>📱 Phone Verification</h2>
+
+<select id="country" onchange="updateCode()">
+  <option value="+254">🇰🇪 Kenya (+254)</option>
+  <option value="+1">🇺🇸 USA (+1)</option>
+  <option value="+44">🇬🇧 UK (+44)</option>
+</select>
+
+<input id="phone" placeholder="+2547XXXXXXXX">
+
+<button onclick="sendOTP()">Send OTP</button>
+<input id="otp" placeholder="Enter OTP">
+<button onclick="verifyOTP()">Verify OTP</button>
+
+<hr>
+
+<h3>💳 Pay KES 50 (M-Pesa)</h3>
+
+<button onclick="payNow()">Pay via STK Push</button>
+
+<button id="whatsappBtn" class="whatsapp locked" disabled>
+  🔒 Unlock WhatsApp After Payment
+</button>
+
+</div>
+
+<div class="signature">
+✨ made by <b>Farhan</b> @2026®
+</div>
+
+<script>
+/* 🔧 CONFIG */
+const BACKEND_URL = "https://YOUR-BACKEND-URL"; // change this
+
+/* 🎵 Music (user gesture safe) */
+document.addEventListener("click", () => {
+  document.getElementById("bgm").play();
+}, { once: true });
+
+function updateCode() {
+  phone.value = country.value;
+}
+
+function sendOTP() {
+  alert("OTP sent (backend connected separately)");
+}
+function verifyOTP() {
+  alert("Phone verified ✔");
+}
+
+/* 💳 STK Push */
+async function payNow() {
+  const phoneNumber = phone.value.replace("+","");
+
+  if (!phoneNumber) {
+    alert("Enter phone number");
+    return;
+  }
+
+  alert("STK Push sent. Enter your M-Pesa PIN.");
+
+  await fetch(`${BACKEND_URL}/stk-push`, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      phone: phoneNumber,
+      amount: 50
+    })
+  });
+
+  pollPayment(phoneNumber);
+}
+
+/* 🔄 Poll payment status */
+function pollPayment(phone) {
+  const interval = setInterval(async () => {
+    const res = await fetch(`${BACKEND_URL}/payment-status/${phone}`);
+    const data = await res.json();
+
+    if (data.status === "PAID") {
+      clearInterval(interval);
+      unlockWhatsApp();
+    }
+  }, 4000);
+}
+
+/* 🔓 Unlock WhatsApp */
+function unlockWhatsApp() {
+  whatsappBtn.disabled = false;
+  whatsappBtn.classList.remove("locked");
+  whatsappBtn.innerHTML = "💬 Contact Owner on WhatsApp";
+  whatsappBtn.onclick = () => {
+    window.open(
+      "https://wa.me/254119563228?text=Hello,%20I%20have%20paid%20KES%2050.",
+      "_blank"
+    );
+  };
+}
+
+/* ✨ Particle Animation */
+const canvas = document.getElementById("particles");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+const particles = Array.from({length: 70}, () => ({
+  x: Math.random() * canvas.width,
+  y: Math.random() * canvas.height,
+  r: Math.random() * 2 + 1,
+  dx: Math.random() - .5,
+  dy: Math.random() - .5
+}));
+
+function animate() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle = "rgba(255,255,255,.6)";
+    ctx.fill();
+    p.x += p.dx;
+    p.y += p.dy;
+    if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+    if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+  });
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>
